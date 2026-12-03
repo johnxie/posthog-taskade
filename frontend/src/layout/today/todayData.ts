@@ -73,7 +73,6 @@ function dataDefinitionSpecs(): TodayPaneProductSpec[] {
         { href: urls.propertyDefinitions() },
         { href: urls.tagDefinitions() },
         { href: urls.schemaManagement() },
-        { href: urls.coreEvents() },
         { href: urls.actions() },
         { href: urls.revenueSettings() },
         { href: urls.warehouseProperties() },
