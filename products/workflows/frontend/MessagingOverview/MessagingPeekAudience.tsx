@@ -37,7 +37,9 @@ export function MessagingPeekAudience(): JSX.Element {
     }
 
     const trigger = workflowTrigger(workflow.trigger)
-    const goal = workflow.conversion?.events?.length ?? 0
+    const goalEvents = workflow.conversion?.events?.length ?? 0
+    const goalConditions = workflow.conversion?.filters?.length ?? 0
+    const goalWindow = workflow.conversion?.window ? `, within ${workflow.conversion.window}` : ''
 
     return (
         <dl
@@ -52,7 +54,9 @@ export function MessagingPeekAudience(): JSX.Element {
             </Fact>
             <Fact label="When it sends">
                 {workflow.schedules.length === 0 ? (
-                    <span>As soon as someone matches</span>
+                    <span>
+                        {trigger?.type === 'schedule' ? 'No schedule set up yet' : 'As soon as someone matches'}
+                    </span>
                 ) : (
                     <ul className="m-0 flex list-none flex-col gap-1 p-0">
                         {workflow.schedules.map((schedule) => (
@@ -66,9 +70,11 @@ export function MessagingPeekAudience(): JSX.Element {
             </Fact>
             <Fact label="Goal">
                 <span>
-                    {goal === 0
-                        ? 'No goal set'
-                        : `${goal === 1 ? '1 goal event' : `${goal} goal events`}${workflow.conversion?.window ? `, within ${workflow.conversion.window}` : ''}`}
+                    {goalEvents > 0
+                        ? `${goalEvents === 1 ? '1 goal event' : `${goalEvents} goal events`}${goalWindow}`
+                        : goalConditions > 0
+                          ? `${goalConditions === 1 ? '1 property condition' : `${goalConditions} property conditions`}${goalWindow}`
+                          : 'No goal set'}
                 </span>
             </Fact>
             <Fact label="Leaving">

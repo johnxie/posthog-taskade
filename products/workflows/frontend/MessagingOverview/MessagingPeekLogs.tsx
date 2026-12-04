@@ -32,7 +32,7 @@ function LogsNotice({ icon, title, body }: { icon: JSX.Element; title: string; b
 }
 
 export function MessagingPeekLogs(): JSX.Element {
-    const { logs, logsLoading, logsPage } = useValues(messagingPeekLogic)
+    const { logs, logsLoading, logsPage, message } = useValues(messagingPeekLogic)
     const { setLogsPage, loadLogs } = useActions(messagingPeekLogic)
 
     if (!logs) {
@@ -97,11 +97,15 @@ export function MessagingPeekLogs(): JSX.Element {
                 loading={logsLoading}
                 emptyState={`No emails sent in the last ${PEEK_LOG_RETENTION_DAYS} days.`}
                 columns={[
-                    { title: 'Recipient', key: 'recipient', render: (_, row) => <span>{row.recipient}</span> },
                     {
-                        title: 'Subject',
+                        title: 'Recipient',
+                        key: 'recipient',
+                        render: (_, row) => <span className="ph-no-capture">{row.recipient}</span>,
+                    },
+                    {
+                        title: message?.is_code_send ? 'Template' : 'Subject',
                         key: 'subject',
-                        render: (_, row) => <span className="text-secondary">{row.subject || '-'}</span>,
+                        render: (_, row) => <span className="ph-no-capture text-secondary">{row.subject || '-'}</span>,
                     },
                     {
                         title: 'Status',
@@ -124,7 +128,9 @@ export function MessagingPeekLogs(): JSX.Element {
                     <LemonButton
                         size="small"
                         type="secondary"
-                        disabledReason={logsPage === 1 ? 'This is the first page' : undefined}
+                        disabledReason={
+                            logsLoading ? 'Loading sends' : logsPage === 1 ? 'This is the first page' : undefined
+                        }
                         onClick={() => setLogsPage(logsPage - 1)}
                         data-attr="messaging-overview-peek-logs-previous"
                     >
@@ -133,7 +139,7 @@ export function MessagingPeekLogs(): JSX.Element {
                     <LemonButton
                         size="small"
                         type="secondary"
-                        disabledReason={logs.hasMore ? undefined : 'No older sends'}
+                        disabledReason={logsLoading ? 'Loading sends' : logs.hasMore ? undefined : 'No older sends'}
                         onClick={() => setLogsPage(logsPage + 1)}
                         data-attr="messaging-overview-peek-logs-next"
                     >

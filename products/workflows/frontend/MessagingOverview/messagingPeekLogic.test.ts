@@ -145,6 +145,29 @@ describe('messagingPeekLogic', () => {
         expect([workflowState, logic.values.logs?.state]).toEqual(['denied', 'error'])
     })
 
+    it('drops the log of a message the sender already left', async () => {
+        let release = (): void => {}
+        const held = new Promise<void>((resolve) => {
+            release = resolve
+        })
+        useMocks({
+            get: {
+                '/api/projects/:team_id/workflow_email_log/': async () => {
+                    await held
+                    return [200, { results: [], has_more: false, engagement_events_enabled: true }]
+                },
+            },
+        })
+
+        logic.actions.openPeek(MESSAGE)
+        logic.actions.setPeekTab('logs')
+        logic.actions.openPeek({ ...MESSAGE, workflow_id: 'flow-2' })
+        release()
+        await expectLogic(logic).toFinishAllListeners()
+
+        expect([logic.values.message?.workflow_id, logic.values.logs]).toEqual(['flow-2', null])
+    })
+
     it.each<[string, string, string | null, boolean]>([
         ['opens the peek for a highlight that is not on the current page', 'flow-9', 'flow-9', false],
         ['opens the editor when the highlight has no message in the range', 'flow-404', null, true],

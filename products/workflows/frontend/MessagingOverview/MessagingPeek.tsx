@@ -84,9 +84,11 @@ export function MessagingPeek(): JSX.Element {
                                             disabledReason={
                                                 message.is_code_send
                                                     ? 'Code sends are set up from code. Create a new one from its page.'
-                                                    : !workflow
-                                                      ? 'Loading the message'
-                                                      : undefined
+                                                    : message.kind === 'broadcast'
+                                                      ? 'Open the broadcast to send it again.'
+                                                      : !workflow
+                                                        ? 'Loading the message'
+                                                        : undefined
                                             }
                                             data-attr="messaging-overview-peek-duplicate"
                                         >

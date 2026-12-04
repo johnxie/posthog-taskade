@@ -72,6 +72,7 @@ const TRIGGER_LABELS: Record<string, string> = {
 }
 
 export interface MessagingTrigger {
+    type: string
     label: string
     eventNames: string[]
 }
@@ -82,6 +83,7 @@ export function workflowTrigger(trigger: unknown): MessagingTrigger | null {
     }
     const filters = 'filters' in trigger ? (trigger.filters as { events?: { name?: string; id?: string }[] }) : null
     return {
+        type: trigger.type,
         label: TRIGGER_LABELS[trigger.type] ?? trigger.type,
         eventNames: (filters?.events ?? []).map((event) => event.name ?? event.id ?? '').filter(Boolean),
     }

@@ -243,9 +243,12 @@ export const messagingPeekLogic = kea<messagingPeekLogicType>([
                     try {
                         const logs = await fetchLogs(String(values.currentProjectId), message, values.logsPage)
                         breakpoint()
-                        return logs
+                        return values.message?.workflow_id === message.workflow_id ? logs : values.logs
                     } catch (error) {
                         breakpoint()
+                        if (values.message?.workflow_id !== message.workflow_id) {
+                            return values.logs
+                        }
                         return error instanceof ApiError && error.status === 403
                             ? { state: 'denied' }
                             : { state: 'error' }
@@ -324,17 +327,18 @@ export const messagingPeekLogic = kea<messagingPeekLogicType>([
             }
         },
         duplicateMessage: async () => {
-            if (!values.workflow || !values.currentProjectId) {
+            const source = values.workflow
+            if (!source || !values.currentProjectId) {
                 return
             }
             try {
                 const created = await hogFlowsCreate(
                     String(values.currentProjectId),
-                    prepareWorkflowDuplicate(values.workflow as unknown as HogFlow) as unknown as Parameters<
+                    prepareWorkflowDuplicate(source as unknown as HogFlow) as unknown as Parameters<
                         typeof hogFlowsCreate
                     >[1]
                 )
-                lemonToast.success(`Duplicated ${values.workflow.name ?? 'the message'}`)
+                lemonToast.success(`Duplicated ${source.name ?? 'the message'}`)
                 actions.closePeek()
                 router.actions.push(urls.workflow(created.id, 'workflow'))
             } catch {
