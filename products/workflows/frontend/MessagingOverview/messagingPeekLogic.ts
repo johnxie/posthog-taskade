@@ -13,10 +13,16 @@ import { urls } from 'scenes/urls'
 
 import { transactionalEmailLogList, workflowEmailLogList } from 'products/messaging/frontend/generated/api'
 import type { EmailDeliveryStatusEnumApi } from 'products/messaging/frontend/generated/api.schemas'
-import { hogFlowsCreate, hogFlowsInFlightRetrieve, hogFlowsRetrieve } from 'products/workflows/frontend/generated/api'
+import {
+    hogFlowsCreate,
+    hogFlowsInFlightRetrieve,
+    hogFlowsMessagingOverviewRetrieve,
+    hogFlowsRetrieve,
+} from 'products/workflows/frontend/generated/api'
 import type {
     HogFlowApi,
     HogFlowInFlightApi,
+    MessagingHighlightApi,
     MessagingMessageApi,
 } from 'products/workflows/frontend/generated/api.schemas'
 
@@ -158,6 +164,13 @@ export interface messagingPeekLogicActions {
     openPeek: (message: MessagingMessageApi) => {
         message: MessagingMessageApi
     }
+    openPeekForHighlight: (
+        highlight: MessagingHighlightApi,
+        dateFrom: string
+    ) => {
+        highlight: MessagingHighlightApi
+        dateFrom: string
+    }
     setLogsPage: (page: number) => {
         page: number
     }
@@ -175,6 +188,7 @@ export const messagingPeekLogic = kea<messagingPeekLogicType>([
     })),
     actions({
         openPeek: (message: MessagingMessageApi) => ({ message }),
+        openPeekForHighlight: (highlight: MessagingHighlightApi, dateFrom: string) => ({ highlight, dateFrom }),
         closePeek: true,
         setPeekTab: (tab: MessagingPeekTab) => ({ tab }),
         setLogsPage: (page: number) => ({ page }),
@@ -283,6 +297,32 @@ export const messagingPeekLogic = kea<messagingPeekLogicType>([
             }
         },
         setLogsPage: () => actions.loadLogs(),
+        openPeekForHighlight: async ({ highlight, dateFrom }, breakpoint) => {
+            if (!values.currentProjectId) {
+                return
+            }
+            const editorUrl =
+                highlight.kind === 'broadcast'
+                    ? urls.broadcast(highlight.workflow_id)
+                    : urls.workflow(highlight.workflow_id, 'workflow')
+            let message: MessagingMessageApi | undefined
+            try {
+                const response = await hogFlowsMessagingOverviewRetrieve(String(values.currentProjectId), {
+                    workflow_ids: highlight.workflow_id,
+                    date_from: dateFrom,
+                    limit: 1,
+                })
+                message = response.messages.find((candidate) => candidate.workflow_id === highlight.workflow_id)
+            } catch {
+                message = undefined
+            }
+            breakpoint()
+            if (message) {
+                actions.openPeek(message)
+            } else {
+                router.actions.push(editorUrl)
+            }
+        },
         duplicateMessage: async () => {
             if (!values.workflow || !values.currentProjectId) {
                 return

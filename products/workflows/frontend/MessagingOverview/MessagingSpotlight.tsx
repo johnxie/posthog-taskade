@@ -1,14 +1,14 @@
-import { useActions } from 'kea'
+import { useActions, useValues } from 'kea'
 
 import { IconTrending, IconWarning } from '@posthog/icons'
 import { LemonButton } from '@posthog/lemon-ui'
 
 import { humanFriendlyNumber, percentage } from 'lib/utils/numbers'
-import { urls } from 'scenes/urls'
 
 import type { MessagingHighlightApi, MessagingOverviewApi } from 'products/workflows/frontend/generated/api.schemas'
 
 import { KIND_LABELS, ratio } from './messagingMetrics'
+import { messagingOverviewLogic } from './messagingOverviewLogic'
 import { messagingPeekLogic } from './messagingPeekLogic'
 
 interface SpotlightCard {
@@ -76,7 +76,8 @@ function spotlightCards(overview: MessagingOverviewApi): SpotlightCard[] {
 }
 
 export function MessagingSpotlight({ overview }: { overview: MessagingOverviewApi }): JSX.Element {
-    const { openPeek } = useActions(messagingPeekLogic)
+    const { openPeek, openPeekForHighlight } = useActions(messagingPeekLogic)
+    const { params } = useValues(messagingOverviewLogic)
 
     return (
         <section className="grid gap-3 @min-[48rem]/main-content:grid-cols-4" data-attr="messaging-overview-spotlight">
@@ -107,13 +108,8 @@ export function MessagingSpotlight({ overview }: { overview: MessagingOverviewAp
                                 size="xsmall"
                                 type="tertiary"
                                 className="mt-auto self-start"
-                                onClick={message ? () => openPeek(message) : undefined}
-                                to={
-                                    message
-                                        ? undefined
-                                        : highlight.kind === 'broadcast'
-                                          ? urls.broadcast(highlight.workflow_id)
-                                          : urls.workflow(highlight.workflow_id, 'workflow')
+                                onClick={() =>
+                                    message ? openPeek(message) : openPeekForHighlight(highlight, params.dateRange)
                                 }
                                 data-attr={`messaging-overview-spotlight-${card.key}`}
                             >

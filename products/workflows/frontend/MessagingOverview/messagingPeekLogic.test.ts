@@ -1,3 +1,4 @@
+import { router } from 'kea-router'
 import { expectLogic } from 'kea-test-utils'
 
 import { FEATURE_FLAGS } from 'lib/constants'
@@ -58,6 +59,10 @@ describe('messagingPeekLogic', () => {
                     results: [],
                     has_more: false,
                 }),
+                '/api/projects/:team_id/hog_flows/messaging_overview/': ({ request }: { request: Request }) => {
+                    const workflowId = new URL(request.url).searchParams.get('workflow_ids')
+                    return [200, { messages: workflowId === 'flow-9' ? [{ ...MESSAGE, workflow_id: 'flow-9' }] : [] }]
+                },
                 '/api/projects/:team_id/hog_flows/:id/': () => [200, { id: 'flow-1', name: 'Welcome' }],
                 '/api/projects/:team_id/hog_flows/:id/in_flight/': () => [200, { count: 0 }],
             },
@@ -138,5 +143,20 @@ describe('messagingPeekLogic', () => {
         await expectLogic(logic).toFinishAllListeners()
 
         expect([workflowState, logic.values.logs?.state]).toEqual(['denied', 'error'])
+    })
+
+    it.each<[string, string, string | null, boolean]>([
+        ['opens the peek for a highlight that is not on the current page', 'flow-9', 'flow-9', false],
+        ['opens the editor when the highlight has no message in the range', 'flow-404', null, true],
+    ])('%s', async (_, workflowId, peekedId, editorOpened) => {
+        router.actions.push('/')
+        logic.actions.openPeekForHighlight(
+            { workflow_id: workflowId, name: 'Hidden', kind: 'workflow', value: 3 },
+            '30d'
+        )
+        await expectLogic(logic).toFinishAllListeners()
+
+        expect(logic.values.message?.workflow_id ?? null).toEqual(peekedId)
+        expect(router.values.location.pathname.includes(`/workflows/${workflowId}`)).toBe(editorOpened)
     })
 })
