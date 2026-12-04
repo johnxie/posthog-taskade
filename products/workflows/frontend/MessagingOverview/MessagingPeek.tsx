@@ -8,6 +8,7 @@ import { LemonTabs } from 'lib/lemon-ui/LemonTabs'
 
 import { AccessControlLevel, AccessControlResourceType } from '~/types'
 
+import { holdsMaskedSecret } from '../Workflows/workflowDuplication'
 import { MessagingKindIcon } from './MessagingKindIcon'
 import { KIND_LABELS, messageEditorHref } from './messagingMetrics'
 import { MessagingPeekAudience } from './MessagingPeekAudience'
@@ -86,9 +87,13 @@ export function MessagingPeek(): JSX.Element {
                                                     ? 'Code sends are set up from code. Create a new one from its page.'
                                                     : message.kind === 'broadcast'
                                                       ? 'Open the broadcast to send it again.'
-                                                      : !workflow
-                                                        ? 'Loading the message'
-                                                        : undefined
+                                                      : message.kind === 'transactional'
+                                                        ? 'A transactional email needs its own template. Create a new one from Transactional.'
+                                                        : !workflow
+                                                          ? 'Loading the message'
+                                                          : holdsMaskedSecret(workflow)
+                                                            ? "This message stores secrets, such as webhook headers, that a copy can't carry over."
+                                                            : undefined
                                             }
                                             data-attr="messaging-overview-peek-duplicate"
                                         >
