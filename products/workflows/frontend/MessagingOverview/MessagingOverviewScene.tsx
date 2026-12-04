@@ -29,7 +29,7 @@ function LoadError(): JSX.Element {
     return (
         <LemonBanner
             type="error"
-            action={{ children: 'Try again', onClick: loadOverview, 'data-attr': 'messaging-overview-retry' }}
+            action={{ children: 'Try again', onClick: () => loadOverview(), 'data-attr': 'messaging-overview-retry' }}
         >
             Couldn't load your messages. Try again, and if it keeps happening contact support.
         </LemonBanner>
