@@ -57,14 +57,16 @@ describe('messagingOverviewLogic', () => {
         expect(logic.values.overview).toEqual(OVERVIEW)
     })
 
-    it('starts a changed filter from the first page and writes it to the URL', async () => {
+    it('starts a changed filter from the first page, sends one request for a burst of selections, and writes it to the URL', async () => {
         await open('/messaging?page=2', [FEATURE_FLAGS.EMAIL_MESSAGING_HOME])
 
         logic.actions.setTab('needs_attention')
         await expectLogic(logic).toFinishAllListeners()
+        logic.actions.setWorkflowIds(['flow-2'])
         logic.actions.setWorkflowIds(['flow-1'])
         await expectLogic(logic).toFinishAllListeners()
 
+        expect(requests).toHaveLength(3)
         expect(requests.at(-1)).toEqual({
             date_from: '7d',
             tab: 'needs_attention',

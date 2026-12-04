@@ -244,7 +244,10 @@ export const messagingOverviewLogic = kea<messagingOverviewLogicType>([
         },
         setFeatureFlags: () => actions.checkAccess(),
         setDateRange: () => actions.loadOverview(),
-        setWorkflowIds: () => actions.loadOverview(),
+        setWorkflowIds: async (_, breakpoint) => {
+            await breakpoint(300)
+            actions.loadOverview()
+        },
         setTab: () => actions.loadOverview(),
         setPage: () => actions.loadOverview(),
         setParamsFromUrl: () => actions.loadOverview(),
