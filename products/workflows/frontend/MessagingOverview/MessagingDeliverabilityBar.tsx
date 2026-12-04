@@ -1,16 +1,18 @@
 import { useMemo } from 'react'
 
-import { ProportionBar, Series } from '@posthog/quill-charts'
+import { Legend, LegendItem, ProportionBar, ProportionBarConfig, Series } from '@posthog/quill-charts'
 
 import { useChartTheme } from 'lib/charts/hooks'
 import { getColorVar } from 'lib/colors'
-import { humanFriendlyNumber } from 'lib/utils/numbers'
+import { humanFriendlyNumber, percentage } from 'lib/utils/numbers'
 
 import type { MessagingCountsApi } from 'products/workflows/frontend/generated/api.schemas'
 
+const BAR_CONFIG: ProportionBarConfig = { legend: { show: false } }
+
 export function MessagingDeliverabilityBar({ totals }: { totals: MessagingCountsApi }): JSX.Element | null {
     const theme = useChartTheme()
-    const series = useMemo((): Series[] => {
+    const { series, legendItems } = useMemo(() => {
         const parts = [
             {
                 key: 'delivered',
@@ -26,10 +28,26 @@ export function MessagingDeliverabilityBar({ totals }: { totals: MessagingCounts
                 color: 'color-violet-500',
             },
             { key: 'no_device', label: 'No eligible device', value: totals.push_skipped, color: 'color-amber-500' },
-        ]
-        return parts
-            .filter((part) => part.value > 0)
-            .map((part) => ({ key: part.key, label: part.label, data: [part.value], color: getColorVar(part.color) }))
+        ].filter((part) => part.value > 0)
+        const total = parts.reduce((sum, part) => sum + part.value, 0)
+        return {
+            series: parts.map(
+                (part): Series => ({
+                    key: part.key,
+                    label: part.label,
+                    data: [part.value],
+                    color: getColorVar(part.color),
+                })
+            ),
+            legendItems: parts.map(
+                (part): LegendItem => ({
+                    key: part.key,
+                    label: part.label,
+                    color: getColorVar(part.color),
+                    secondaryLabel: `${percentage(part.value / total, 1)} · ${humanFriendlyNumber(part.value)}`,
+                })
+            ),
+        }
     }, [totals])
 
     if (series.length === 0) {
@@ -38,7 +56,13 @@ export function MessagingDeliverabilityBar({ totals }: { totals: MessagingCounts
     return (
         <div className="flex flex-col gap-1" data-attr="messaging-overview-deliverability">
             <span className="text-xs font-medium">Deliverability</span>
-            <ProportionBar series={series} theme={theme} valueFormatter={(value) => humanFriendlyNumber(value)} />
+            <ProportionBar
+                series={series}
+                theme={theme}
+                config={BAR_CONFIG}
+                valueFormatter={(value) => humanFriendlyNumber(value)}
+            />
+            <Legend items={legendItems} align="start" />
         </div>
     )
 }

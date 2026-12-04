@@ -6,6 +6,7 @@ import { LemonProgress } from 'lib/lemon-ui/LemonProgress'
 import { humanFriendlyNumber, percentage } from 'lib/utils/numbers'
 
 import type {
+    MessagingAttentionReasonEnumApi,
     MessagingCountsApi,
     MessagingHealthApi,
     MessagingHealthStatusEnumApi,
@@ -13,6 +14,11 @@ import type {
 
 import { MessagingDeliverabilityBar } from './MessagingDeliverabilityBar'
 import { ATTENTION_REASON_LABELS } from './messagingMetrics'
+
+const PROJECT_REASON_LABELS: Record<MessagingAttentionReasonEnumApi, string> = {
+    ...ATTENTION_REASON_LABELS,
+    workflow_email_paused: 'PostHog paused email for at least one workflow.',
+}
 
 const STATUS_TAGS: Record<MessagingHealthStatusEnumApi, { label: string; type: LemonTagType }> = {
     healthy: { label: 'Healthy', type: 'success' },
@@ -56,6 +62,9 @@ export function MessagingHealthSummary({
     totals: MessagingCountsApi
 }): JSX.Element {
     const status = STATUS_TAGS[health.status]
+    const reasons = health.email_sending_paused
+        ? health.status_reasons.filter((reason) => reason !== 'email_sending_paused')
+        : health.status_reasons
     const allowance = health.sending_allowance
 
     return (
@@ -69,10 +78,10 @@ export function MessagingHealthSummary({
                     Email sending is paused for this project. Check your reputation settings to resume it.
                 </LemonBanner>
             )}
-            {health.status_reasons.length > 0 && (
+            {reasons.length > 0 && (
                 <ul className="m-0 flex list-disc flex-col gap-0.5 pl-4 text-xs text-secondary">
-                    {health.status_reasons.map((reason) => (
-                        <li key={reason}>{ATTENTION_REASON_LABELS[reason]}</li>
+                    {reasons.map((reason) => (
+                        <li key={reason}>{PROJECT_REASON_LABELS[reason]}</li>
                     ))}
                 </ul>
             )}

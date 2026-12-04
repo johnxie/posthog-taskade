@@ -1,12 +1,13 @@
 import { IconBolt, IconDecisionTree, IconMegaphone, IconPhone, IconPlus, IconServer } from '@posthog/icons'
 import { LemonButton, LemonMenu } from '@posthog/lemon-ui'
 
-import { AccessControlAction } from 'lib/components/AccessControlAction'
+import { getAccessControlDisabledReason } from 'lib/utils/accessControlUtils'
 import { urls } from 'scenes/urls'
 
 import { AccessControlLevel, AccessControlResourceType } from '~/types'
 
 export function MessagingNewMenu(): JSX.Element {
+    const disabledReason = getAccessControlDisabledReason(AccessControlResourceType.Workflow, AccessControlLevel.Editor)
     return (
         <LemonMenu
             items={[
@@ -43,14 +44,15 @@ export function MessagingNewMenu(): JSX.Element {
             ]}
             placement="bottom-end"
         >
-            <AccessControlAction
-                resourceType={AccessControlResourceType.Workflow}
-                minAccessLevel={AccessControlLevel.Editor}
+            <LemonButton
+                type="primary"
+                size="small"
+                icon={<IconPlus />}
+                disabledReason={disabledReason}
+                data-attr="messaging-overview-new"
             >
-                <LemonButton type="primary" size="small" icon={<IconPlus />} data-attr="messaging-overview-new">
-                    New
-                </LemonButton>
-            </AccessControlAction>
+                New
+            </LemonButton>
         </LemonMenu>
     )
 }
