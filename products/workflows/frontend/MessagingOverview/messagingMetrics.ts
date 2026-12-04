@@ -58,3 +58,31 @@ export function messageEditorHref(message: MessagingMessageApi): string {
     }
     return urls.workflow(message.workflow_id, 'workflow')
 }
+
+const TRIGGER_LABELS: Record<string, string> = {
+    event: 'When an event happens',
+    webhook: 'When a webhook is called',
+    manual: 'When someone runs it by hand',
+    tracking_pixel: 'When a tracking pixel loads',
+    schedule: 'On a schedule',
+    api: 'When your code calls the API',
+    cohort: 'For people in a cohort',
+    batch: 'For a batch of people',
+    'data-warehouse-table': 'For rows in a data warehouse table',
+}
+
+export interface MessagingTrigger {
+    label: string
+    eventNames: string[]
+}
+
+export function workflowTrigger(trigger: unknown): MessagingTrigger | null {
+    if (!trigger || typeof trigger !== 'object' || !('type' in trigger) || typeof trigger.type !== 'string') {
+        return null
+    }
+    const filters = 'filters' in trigger ? (trigger.filters as { events?: { name?: string; id?: string }[] }) : null
+    return {
+        label: TRIGGER_LABELS[trigger.type] ?? trigger.type,
+        eventNames: (filters?.events ?? []).map((event) => event.name ?? event.id ?? '').filter(Boolean),
+    }
+}

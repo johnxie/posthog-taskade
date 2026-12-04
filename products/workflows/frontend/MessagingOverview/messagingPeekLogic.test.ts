@@ -1,0 +1,125 @@
+import { expectLogic } from 'kea-test-utils'
+
+import { useMocks } from '~/mocks/jest'
+import { initKeaTests } from '~/test/init'
+
+import type { MessagingMessageApi } from 'products/workflows/frontend/generated/api.schemas'
+
+import { messagingPeekLogic } from './messagingPeekLogic'
+
+const MESSAGE: MessagingMessageApi = {
+    workflow_id: 'flow-1',
+    name: 'Welcome',
+    kind: 'workflow',
+    channels: ['email'],
+    status: 'active',
+    broadcast_state: null,
+    is_code_send: false,
+    code_email_id: null,
+    template_id: null,
+    email_sending_paused: false,
+    paused: false,
+    updated_at: '2026-12-01T00:00:00Z',
+    needs_attention: false,
+    attention_reasons: [],
+    counts: {} as MessagingMessageApi['counts'],
+    sent_delta_pct: null,
+    sent_series: null,
+    bounce_series: null,
+    open_series: null,
+    click_series: null,
+}
+
+describe('messagingPeekLogic', () => {
+    let logic: ReturnType<typeof messagingPeekLogic.build>
+    let logRequests: { endpoint: string; workflowId: string | null; offset: string | null }[]
+
+    const recordLogRequest =
+        (endpoint: string, body: Record<string, unknown>) =>
+        ({ request }: { request: Request }): [number, Record<string, unknown>] => {
+            const params = new URL(request.url).searchParams
+            logRequests.push({ endpoint, workflowId: params.get('workflow_id'), offset: params.get('offset') })
+            return [200, body]
+        }
+
+    beforeEach(() => {
+        logRequests = []
+        useMocks({
+            get: {
+                '/api/projects/:team_id/workflow_email_log/': recordLogRequest('workflow', {
+                    results: [],
+                    has_more: true,
+                    engagement_events_enabled: true,
+                }),
+                '/api/projects/:team_id/transactional_email_log/': recordLogRequest('transactional', {
+                    results: [],
+                    has_more: false,
+                }),
+                '/api/projects/:team_id/hog_flows/:id/': () => [200, { id: 'flow-1', name: 'Welcome' }],
+                '/api/projects/:team_id/hog_flows/:id/in_flight/': () => [200, { count: 0 }],
+            },
+        })
+        initKeaTests()
+        logic = messagingPeekLogic()
+        logic.mount()
+    })
+
+    afterEach(() => logic.unmount())
+
+    it.each<[string, Partial<MessagingMessageApi>, string[], string]>([
+        [
+            'a code send reads the transactional log',
+            { kind: 'transactional', is_code_send: true },
+            ['transactional'],
+            'loaded',
+        ],
+        ['a transactional template reads the workflow log', { kind: 'transactional' }, ['workflow'], 'loaded'],
+        ['a broadcast reads the workflow log', { kind: 'broadcast' }, ['workflow'], 'loaded'],
+        ['a workflow reads the workflow log', {}, ['workflow'], 'loaded'],
+        ['a push-only message reads no log', { channels: ['push'] }, [], 'push'],
+    ])('%s', async (_, overrides, endpoints, state) => {
+        logic.actions.openPeek({ ...MESSAGE, ...overrides })
+        logic.actions.setPeekTab('logs')
+        await expectLogic(logic).toFinishAllListeners()
+
+        expect(logRequests.map(({ endpoint }) => endpoint)).toEqual(endpoints)
+        expect(logRequests.every(({ workflowId }) => workflowId === 'flow-1')).toBe(true)
+        expect(logic.values.logs?.state).toEqual(state)
+    })
+
+    it('pages the log and starts a newly opened message from its first page', async () => {
+        logic.actions.openPeek(MESSAGE)
+        logic.actions.setPeekTab('logs')
+        await expectLogic(logic).toFinishAllListeners()
+        logic.actions.setLogsPage(2)
+        await expectLogic(logic).toFinishAllListeners()
+        logic.actions.openPeek({ ...MESSAGE, workflow_id: 'flow-2' })
+        logic.actions.setPeekTab('logs')
+        await expectLogic(logic).toFinishAllListeners()
+
+        expect(logRequests).toEqual([
+            { endpoint: 'workflow', workflowId: 'flow-1', offset: '0' },
+            { endpoint: 'workflow', workflowId: 'flow-1', offset: '20' },
+            { endpoint: 'workflow', workflowId: 'flow-2', offset: '0' },
+        ])
+    })
+
+    it('tells a person without access to the log apart from a failed load', async () => {
+        useMocks({
+            get: {
+                '/api/projects/:team_id/workflow_email_log/': () => [403, { detail: 'denied' }],
+                '/api/projects/:team_id/transactional_email_log/': () => [500, { detail: 'boom' }],
+            },
+        })
+
+        logic.actions.openPeek(MESSAGE)
+        logic.actions.setPeekTab('logs')
+        await expectLogic(logic).toFinishAllListeners()
+        const workflowState = logic.values.logs?.state
+        logic.actions.openPeek({ ...MESSAGE, kind: 'transactional', is_code_send: true })
+        logic.actions.setPeekTab('logs')
+        await expectLogic(logic).toFinishAllListeners()
+
+        expect([workflowState, logic.values.logs?.state]).toEqual(['denied', 'error'])
+    })
+})
