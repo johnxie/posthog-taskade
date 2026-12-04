@@ -7,7 +7,7 @@ import { LemonButton, LemonCheckbox, LemonDropdown, LemonInput } from '@posthog/
 import type { MessagingFilterOptionApi } from 'products/workflows/frontend/generated/api.schemas'
 
 import { KIND_LABELS } from './messagingMetrics'
-import { messagingOverviewLogic } from './messagingOverviewLogic'
+import { messagingOverviewLogic, selectionLimitReason } from './messagingOverviewLogic'
 
 const PRESETS: { label: string; matches: (option: MessagingFilterOptionApi) => boolean }[] = [
     { label: 'Workflows', matches: (option) => option.kind === 'workflow' },
@@ -72,7 +72,9 @@ export function MessagingMessageFilter({ options }: { options: MessagingFilterOp
                                     size="xsmall"
                                     type="secondary"
                                     disabledReason={
-                                        ids.length === 0 ? `No ${preset.label.toLowerCase()} messages` : null
+                                        ids.length === 0
+                                            ? `No ${preset.label.toLowerCase()} messages`
+                                            : selectionLimitReason(ids.length, options.length)
                                     }
                                     onClick={() => setWorkflowIds(ids.length === options.length ? null : ids)}
                                     data-attr={`messaging-overview-message-filter-${preset.label.toLowerCase()}`}
@@ -91,7 +93,10 @@ export function MessagingMessageFilter({ options }: { options: MessagingFilterOp
                                     disabledReason={
                                         selected.size === 1 && selected.has(option.workflow_id)
                                             ? 'Keep at least one message selected'
-                                            : undefined
+                                            : (selectionLimitReason(
+                                                  selected.size + (selected.has(option.workflow_id) ? -1 : 1),
+                                                  options.length
+                                              ) ?? undefined)
                                     }
                                     label={
                                         <span className="flex min-w-0 items-baseline gap-2">

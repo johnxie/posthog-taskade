@@ -7,7 +7,7 @@ import { featureFlagLogic } from 'lib/logic/featureFlagLogic'
 import { useMocks } from '~/mocks/jest'
 import { initKeaTests } from '~/test/init'
 
-import { messagingOverviewLogic } from './messagingOverviewLogic'
+import { messagingOverviewLogic, selectionLimitReason } from './messagingOverviewLogic'
 
 const OVERVIEW = { filter_options: [], messages: [], count: 0, tab_counts: {} }
 
@@ -73,6 +73,14 @@ describe('messagingOverviewLogic', () => {
             workflow_ids: 'flow-1',
         })
         expect(router.values.searchParams).toEqual({ tab: 'needs_attention', messages: 'flow-1' })
+    })
+
+    it.each([
+        ['allows the endpoint maximum', 200, 210, null],
+        ['refuses a selection past it', 209, 210, 'Select up to 200 messages, or all of them'],
+        ['allows every message, which sends no ids', 210, 210, null],
+    ])('selectionLimitReason %s', (_, selected, total, reason) => {
+        expect(selectionLimitReason(selected, total)).toEqual(reason)
     })
 
     it('sends a person without the flag to workflows and never requests the overview', async () => {

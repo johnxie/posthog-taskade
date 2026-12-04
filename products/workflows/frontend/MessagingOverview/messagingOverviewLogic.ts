@@ -17,6 +17,7 @@ import {
 } from 'products/workflows/frontend/generated/api.schemas'
 
 export const MESSAGING_PAGE_SIZE = 25
+export const MESSAGING_MAX_SELECTED = 200
 
 export const MESSAGING_DATE_RANGES = ['24h', '7d', '30d', '90d'] as const
 export type MessagingDateRange = (typeof MESSAGING_DATE_RANGES)[number]
@@ -59,6 +60,12 @@ export function searchParamsFromParams(params: MessagingOverviewParams): Record<
         ...(params.tab !== 'all' ? { tab: params.tab } : {}),
         ...(params.page > 1 ? { page: params.page } : {}),
     }
+}
+
+export function selectionLimitReason(selectedCount: number, optionCount: number): string | null {
+    return selectedCount > MESSAGING_MAX_SELECTED && selectedCount < optionCount
+        ? `Select up to ${MESSAGING_MAX_SELECTED} messages, or all of them`
+        : null
 }
 
 export function requestFromParams(params: MessagingOverviewParams): HogFlowsMessagingOverviewRetrieveParams {
