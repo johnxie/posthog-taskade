@@ -1,5 +1,8 @@
 import { expectLogic } from 'kea-test-utils'
 
+import { FEATURE_FLAGS } from 'lib/constants'
+import { featureFlagLogic } from 'lib/logic/featureFlagLogic'
+
 import { useMocks } from '~/mocks/jest'
 import { initKeaTests } from '~/test/init'
 
@@ -60,24 +63,38 @@ describe('messagingPeekLogic', () => {
             },
         })
         initKeaTests()
+        featureFlagLogic.mount()
+        featureFlagLogic.actions.setFeatureFlags([FEATURE_FLAGS.WORKFLOWS_EMAIL_ACTIVITY], {
+            [FEATURE_FLAGS.WORKFLOWS_EMAIL_ACTIVITY]: true,
+        })
         logic = messagingPeekLogic()
         logic.mount()
     })
 
     afterEach(() => logic.unmount())
 
-    it.each<[string, Partial<MessagingMessageApi>, string[], string]>([
+    it.each<[string, Partial<MessagingMessageApi>, boolean, string[], string]>([
         [
             'a code send reads the transactional log',
             { kind: 'transactional', is_code_send: true },
+            true,
             ['transactional'],
             'loaded',
         ],
-        ['a transactional template reads the workflow log', { kind: 'transactional' }, ['workflow'], 'loaded'],
-        ['a broadcast reads the workflow log', { kind: 'broadcast' }, ['workflow'], 'loaded'],
-        ['a workflow reads the workflow log', {}, ['workflow'], 'loaded'],
-        ['a push-only message reads no log', { channels: ['push'] }, [], 'push'],
-    ])('%s', async (_, overrides, endpoints, state) => {
+        [
+            'a code send reads the transactional log without the activity flag',
+            { kind: 'transactional', is_code_send: true },
+            false,
+            ['transactional'],
+            'loaded',
+        ],
+        ['a transactional template reads the workflow log', { kind: 'transactional' }, true, ['workflow'], 'loaded'],
+        ['a broadcast reads the workflow log', { kind: 'broadcast' }, true, ['workflow'], 'loaded'],
+        ['a workflow reads the workflow log', {}, true, ['workflow'], 'loaded'],
+        ['a workflow without the activity flag reads no log', {}, false, [], 'unavailable'],
+        ['a push-only message reads no log', { channels: ['push'] }, true, [], 'push'],
+    ])('%s', async (_, overrides, activityEnabled, endpoints, state) => {
+        featureFlagLogic.actions.setFeatureFlags([], { [FEATURE_FLAGS.WORKFLOWS_EMAIL_ACTIVITY]: activityEnabled })
         logic.actions.openPeek({ ...MESSAGE, ...overrides })
         logic.actions.setPeekTab('logs')
         await expectLogic(logic).toFinishAllListeners()

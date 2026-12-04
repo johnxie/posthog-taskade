@@ -5,7 +5,9 @@ import { router } from 'kea-router'
 import { lemonToast } from '@posthog/lemon-ui'
 
 import { ApiError } from 'lib/api-error'
+import { FEATURE_FLAGS } from 'lib/constants'
 import { dayjs } from 'lib/dayjs'
+import { FeatureFlagsSet, featureFlagLogic } from 'lib/logic/featureFlagLogic'
 import { projectLogic } from 'scenes/projectLogic'
 import { urls } from 'scenes/urls'
 
@@ -38,6 +40,7 @@ export interface PeekLogRow {
 
 export type PeekLogs =
     | { state: 'push' }
+    | { state: 'unavailable' }
     | { state: 'denied' }
     | { state: 'error' }
     | { state: 'loaded'; rows: PeekLogRow[]; hasMore: boolean; engagementEnabled: boolean }
@@ -87,6 +90,7 @@ async function fetchLogs(projectId: string, message: MessagingMessageApi, page: 
 export interface messagingPeekLogicValues {
     currentProjectId: number | null // projectLogic
     duplicating: boolean
+    featureFlags: FeatureFlagsSet // featureFlagLogic
     inFlight: HogFlowInFlightApi | null
     inFlightLoading: boolean
     logs: PeekLogs | null
@@ -167,7 +171,7 @@ export type messagingPeekLogicType = MakeLogicType<messagingPeekLogicValues, mes
 export const messagingPeekLogic = kea<messagingPeekLogicType>([
     path(['products', 'workflows', 'frontend', 'MessagingOverview', 'messagingPeekLogic']),
     connect(() => ({
-        values: [projectLogic, ['currentProjectId']],
+        values: [projectLogic, ['currentProjectId'], featureFlagLogic, ['featureFlags']],
     })),
     actions({
         openPeek: (message: MessagingMessageApi) => ({ message }),
@@ -218,6 +222,9 @@ export const messagingPeekLogic = kea<messagingPeekLogicType>([
                     }
                     if (!message.channels.includes('email')) {
                         return { state: 'push' }
+                    }
+                    if (!message.is_code_send && !values.featureFlags[FEATURE_FLAGS.WORKFLOWS_EMAIL_ACTIVITY]) {
+                        return { state: 'unavailable' }
                     }
                     try {
                         const logs = await fetchLogs(String(values.currentProjectId), message, values.logsPage)

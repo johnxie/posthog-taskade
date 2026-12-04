@@ -47,6 +47,15 @@ export function MessagingPeekLogs(): JSX.Element {
             />
         )
     }
+    if (logs.state === 'unavailable') {
+        return (
+            <LogsNotice
+                icon={<IconWarning />}
+                title="Sent emails aren't listed here yet"
+                body="This project can't list a workflow's sent emails here yet. Open the message in its editor to see its logs."
+            />
+        )
+    }
     if (logs.state === 'denied') {
         return (
             <LogsNotice
