@@ -14,12 +14,8 @@ export function MessagingDeliverabilityBar({ totals }: { totals: MessagingCounts
     const theme = useChartTheme()
     const { series, legendItems } = useMemo(() => {
         const parts = [
-            {
-                key: 'delivered',
-                label: 'Delivered',
-                value: totals.email_delivered + totals.push_sent,
-                color: 'color-emerald-500',
-            },
+            { key: 'delivered', label: 'Delivered', value: totals.email_delivered, color: 'color-emerald-500' },
+            { key: 'push_sent', label: 'Push sent', value: totals.push_sent, color: 'color-sky-500' },
             { key: 'bounced', label: 'Bounced', value: totals.email_bounced, color: 'color-red-500' },
             {
                 key: 'failed',

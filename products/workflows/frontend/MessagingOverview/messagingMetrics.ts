@@ -43,7 +43,7 @@ export function bounceRate(counts: MessagingCountsApi): number | null {
 }
 
 export function noDeviceRate(counts: MessagingCountsApi): number | null {
-    return ratio(counts.push_skipped, counts.push_sent + counts.push_skipped)
+    return ratio(counts.push_skipped, counts.push_sent + counts.push_skipped + counts.push_failed)
 }
 
 export function messageEditorHref(message: MessagingMessageApi): string {
